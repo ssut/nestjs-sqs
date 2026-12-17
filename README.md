@@ -16,6 +16,13 @@ This library internally uses [bbc/sqs-producer](https://github.com/bbc/sqs-produ
 npm i --save @ssut/nestjs-sqs @aws-sdk/client-sqs
 ```
 
+### Requirements
+
+- NestJS 10, 11 or 12
+- Node.js `^20.19.0` or `>=22.12.0`
+
+NestJS 12 ships as ES modules only, and this package is published as CommonJS, so it relies on Node.js being able to `require()` ES modules. That is supported without flags from Node.js 20.19 and 22.12. Older Node.js versions fail with `ERR_REQUIRE_ESM`.
+
 ## Quick Start
 
 ### Register module
