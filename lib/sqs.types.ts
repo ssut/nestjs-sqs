@@ -56,3 +56,8 @@ export interface SqsConsumerEventHandlerMeta {
   name: string;
   eventName: string;
 }
+
+export interface DiscoveredHandler<T> {
+  meta: T;
+  handler: (...args: any[]) => any;
+}

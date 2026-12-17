@@ -1,8 +1,8 @@
-import { DiscoveryModule, DiscoveryService } from '@golevelup/nestjs-discovery';
 import { DynamicModule, Global, Module, Provider, Type } from '@nestjs/common';
-import { SQS_OPTIONS } from './sqs.constants';
-import { SqsService } from './sqs.service';
-import { SqsModuleAsyncOptions, SqsModuleOptionsFactory, SqsOptions } from './sqs.types';
+import { DiscoveryModule, DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
+import { SQS_OPTIONS } from './sqs.constants.js';
+import { SqsService } from './sqs.service.js';
+import { SqsModuleAsyncOptions, SqsModuleOptionsFactory, SqsOptions } from './sqs.types.js';
 
 @Global()
 @Module({
@@ -18,9 +18,13 @@ export class SqsModule {
     };
     const sqsProvider: Provider = {
       provide: SqsService,
-      // biome-ignore lint/correctness/noUnusedVariables: <ignore>
-      useFactory: (sqsOptions: SqsOptions, discover: DiscoveryService) => new SqsService(options, discover),
-      inject: [SQS_OPTIONS, DiscoveryService],
+      useFactory: (
+        sqsOptions: SqsOptions,
+        discovery: DiscoveryService,
+        scanner: MetadataScanner,
+        reflector: Reflector,
+      ) => new SqsService(sqsOptions, discovery, scanner, reflector),
+      inject: [SQS_OPTIONS, DiscoveryService, MetadataScanner, Reflector],
     };
 
     return {
@@ -36,8 +40,9 @@ export class SqsModule {
     const asyncProviders = this.createAsyncProviders(options);
     const sqsProvider: Provider = {
       provide: SqsService,
-      useFactory: (options: SqsOptions, discover: DiscoveryService) => new SqsService(options, discover),
-      inject: [SQS_OPTIONS, DiscoveryService],
+      useFactory: (options: SqsOptions, discovery: DiscoveryService, scanner: MetadataScanner, reflector: Reflector) =>
+        new SqsService(options, discovery, scanner, reflector),
+      inject: [SQS_OPTIONS, DiscoveryService, MetadataScanner, Reflector],
     };
 
     return {

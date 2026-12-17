@@ -1,17 +1,18 @@
 import { GetQueueAttributesCommand, PurgeQueueCommand, QueueAttributeName, SQSClient } from '@aws-sdk/client-sqs';
-import { DiscoveryService } from '@golevelup/nestjs-discovery';
 import { Inject, Injectable, Logger, LoggerService, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
 import { Consumer, StopOptions } from 'sqs-consumer';
 import { Producer } from 'sqs-producer';
-import { SQS_CONSUMER_EVENT_HANDLER, SQS_CONSUMER_METHOD, SQS_OPTIONS } from './sqs.constants';
+import { SQS_CONSUMER_EVENT_HANDLER, SQS_CONSUMER_METHOD, SQS_OPTIONS } from './sqs.constants.js';
 import {
+  DiscoveredHandler,
   Message,
   QueueName,
   SqsConsumerEventHandlerMeta,
   SqsConsumerMapValues,
   SqsMessageHandlerMeta,
   SqsOptions,
-} from './sqs.types';
+} from './sqs.types.js';
 
 @Injectable()
 export class SqsService implements OnModuleInit, OnModuleDestroy {
@@ -23,17 +24,32 @@ export class SqsService implements OnModuleInit, OnModuleDestroy {
 
   public constructor(
     @Inject(SQS_OPTIONS) public readonly options: SqsOptions,
-    private readonly discover: DiscoveryService,
+    private readonly discovery: DiscoveryService,
+    private readonly metadataScanner: MetadataScanner,
+    private readonly reflector: Reflector,
   ) {}
+
+  private discoverHandlers<T>(metadataKey: symbol): DiscoveredHandler<T>[] {
+    return this.discovery
+      .getProviders()
+      .filter((wrapper) => wrapper.instance && !wrapper.isAlias && wrapper.isDependencyTreeStatic())
+      .flatMap((wrapper) => {
+        const instance = wrapper.instance;
+        const prototype = Object.getPrototypeOf(instance);
+        return this.metadataScanner.getAllMethodNames(prototype).flatMap((methodName) => {
+          const method = prototype[methodName];
+          const meta = this.reflector.get<T>(metadataKey, method);
+          return meta ? [{ meta, handler: method.bind(instance) }] : [];
+        });
+      });
+  }
 
   public async onModuleInit(): Promise<void> {
     this.logger = this.options.logger ?? new Logger('SqsService', { timestamp: false });
     this.globalStopOptions = this.options.globalStopOptions ?? {};
 
-    const messageHandlers =
-      await this.discover.providerMethodsWithMetaAtKey<SqsMessageHandlerMeta>(SQS_CONSUMER_METHOD);
-    const eventHandlers =
-      await this.discover.providerMethodsWithMetaAtKey<SqsConsumerEventHandlerMeta>(SQS_CONSUMER_EVENT_HANDLER);
+    const messageHandlers = this.discoverHandlers<SqsMessageHandlerMeta>(SQS_CONSUMER_METHOD);
+    const eventHandlers = this.discoverHandlers<SqsConsumerEventHandlerMeta>(SQS_CONSUMER_EVENT_HANDLER);
 
     this.options.consumers?.forEach((options) => {
       const { name, stopOptions, ...consumerOptions } = options;
@@ -50,23 +66,11 @@ export class SqsService implements OnModuleInit, OnModuleDestroy {
       const isBatchHandler = metadata.meta.batch === true;
       const consumer = Consumer.create({
         ...consumerOptions,
-        ...(isBatchHandler
-          ? {
-              handleMessageBatch: metadata.discoveredMethod.handler.bind(
-                metadata.discoveredMethod.parentClass.instance,
-              ),
-            }
-          : { handleMessage: metadata.discoveredMethod.handler.bind(metadata.discoveredMethod.parentClass.instance) }),
+        ...(isBatchHandler ? { handleMessageBatch: metadata.handler } : { handleMessage: metadata.handler }),
       });
 
-      const eventsMetadata = eventHandlers.filter(({ meta }) => meta.name === name);
-      for (const eventMetadata of eventsMetadata) {
-        if (eventMetadata) {
-          consumer.addListener(
-            eventMetadata.meta.eventName,
-            eventMetadata.discoveredMethod.handler.bind(metadata.discoveredMethod.parentClass.instance),
-          );
-        }
+      for (const eventMetadata of eventHandlers.filter(({ meta }) => meta.name === name)) {
+        consumer.addListener(eventMetadata.meta.eventName, eventMetadata.handler);
       }
       this.consumers.set(name, { instance: consumer, stopOptions: stopOptions ?? this.globalStopOptions });
     });

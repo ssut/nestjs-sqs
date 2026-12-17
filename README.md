@@ -16,6 +16,19 @@ This library internally uses [bbc/sqs-producer](https://github.com/bbc/sqs-produ
 npm i --save @ssut/nestjs-sqs @aws-sdk/client-sqs
 ```
 
+### Requirements
+
+- NestJS 10, 11 or 12
+- Node.js 18 or later (NestJS 11 and 12 themselves need Node.js 20 or later)
+
+This package is published as ES modules only.
+
+- **ESM apps** (`"type": "module"`, the default for new NestJS projects) can `import` it on any supported Node.js version.
+- **CommonJS apps** load it through `require()`, which works with ES modules without flags from Node.js **20.19** and **22.12**. Older versions fail with `ERR_REQUIRE_ESM`. NestJS 12 is also ESM-only, so this applies to it too.
+- **TypeScript in a CommonJS project with `"module": "nodenext"`** needs TypeScript **5.8 or later**. Older versions report `TS1479` when importing this package.
+
+Types can be imported from the package root (`import { SqsOptions } from '@ssut/nestjs-sqs'`). Existing `@ssut/nestjs-sqs/dist/...` imports keep working.
+
 ## Quick Start
 
 ### Register module

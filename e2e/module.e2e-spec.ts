@@ -8,9 +8,9 @@ import { expect } from 'vitest';
 import { afterAll } from 'vitest';
 import { it } from 'vitest';
 import { afterEach } from 'vitest';
-import { SqsModule, SqsService } from '../lib';
-import { SqsConsumerEventHandler, SqsMessageHandler } from '../lib/sqs.decorators';
-import { SqsConsumerOptions, SqsProducerOptions } from '../lib/sqs.types';
+import { SqsModule, SqsService } from '../lib/index.js';
+import { SqsConsumerEventHandler, SqsMessageHandler } from '../lib/sqs.decorators.js';
+import { SqsConsumerOptions, SqsProducerOptions } from '../lib/sqs.types.js';
 
 const SQS_ENDPOINT = process.env.SQS_ENDPOINT || 'http://localhost:9324/000000000000';
 
@@ -74,6 +74,7 @@ describe('SqsModule', () => {
     const fakeProcessor = vi.fn();
     const fakeDLQProcessor = vi.fn();
     const fakeErrorEventHandler = vi.fn();
+    const fakeProcessedEventHandler = vi.fn();
 
     @Injectable()
     class A {
@@ -92,6 +93,16 @@ describe('SqsModule', () => {
       @SqsMessageHandler(TestQueue.DLQ)
       public async handleDLQMessage(message: Message) {
         fakeDLQProcessor(message);
+      }
+    }
+
+    @Injectable()
+    class B {
+      public readonly tag = 'B';
+
+      @SqsConsumerEventHandler(TestQueue.Test, 'message_processed')
+      public handleProcessedEvent(message: Message) {
+        fakeProcessedEventHandler(this.tag, message);
       }
     }
 
@@ -119,7 +130,7 @@ describe('SqsModule', () => {
             ],
           }),
         ],
-        providers: [A],
+        providers: [A, B],
       }).compile();
       await module.init();
 
@@ -130,6 +141,7 @@ describe('SqsModule', () => {
     afterEach(() => {
       fakeProcessor.mockReset();
       fakeErrorEventHandler.mockReset();
+      fakeProcessedEventHandler.mockReset();
     });
 
     afterAll(async () => {
@@ -171,6 +183,28 @@ describe('SqsModule', () => {
         }
       });
     }, 5000);
+
+    it('should bind event handlers to their own provider instance', async () => {
+      const sqsService = module.get(SqsService);
+      const id = String(Math.floor(Math.random() * 1000000));
+
+      await sqsService.send(TestQueue.Test, {
+        id,
+        body: { test: true, id },
+        delaySeconds: 0,
+        groupId: 'test',
+        deduplicationId: id,
+      });
+
+      await vi.waitFor(
+        () => {
+          const call = fakeProcessedEventHandler.mock.calls.find(([, message]) => JSON.parse(message.Body).id === id);
+          expect(call).toBeTruthy();
+          expect(call[0]).toBe('B');
+        },
+        { interval: 100, timeout: 5000 },
+      );
+    }, 5500);
 
     it('should call message handler multiple times when multiple messages have come', async () => {
       const sqsService = module.get(SqsService);
