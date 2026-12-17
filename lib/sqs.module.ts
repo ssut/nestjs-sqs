@@ -1,8 +1,8 @@
 import { DynamicModule, Global, Module, Provider, Type } from '@nestjs/common';
 import { DiscoveryModule, DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
-import { SQS_OPTIONS } from './sqs.constants';
-import { SqsService } from './sqs.service';
-import { SqsModuleAsyncOptions, SqsModuleOptionsFactory, SqsOptions } from './sqs.types';
+import { SQS_OPTIONS } from './sqs.constants.js';
+import { SqsService } from './sqs.service.js';
+import { SqsModuleAsyncOptions, SqsModuleOptionsFactory, SqsOptions } from './sqs.types.js';
 
 @Global()
 @Module({

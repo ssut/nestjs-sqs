@@ -8,9 +8,9 @@ import { expect } from 'vitest';
 import { afterAll } from 'vitest';
 import { it } from 'vitest';
 import { afterEach } from 'vitest';
-import { SqsModule, SqsService } from '../lib';
-import { SqsConsumerEventHandler, SqsMessageHandler } from '../lib/sqs.decorators';
-import { SqsConsumerOptions, SqsProducerOptions } from '../lib/sqs.types';
+import { SqsModule, SqsService } from '../lib/index.js';
+import { SqsConsumerEventHandler, SqsMessageHandler } from '../lib/sqs.decorators.js';
+import { SqsConsumerOptions, SqsProducerOptions } from '../lib/sqs.types.js';
 
 const SQS_ENDPOINT = process.env.SQS_ENDPOINT || 'http://localhost:9324/000000000000';
 

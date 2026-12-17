@@ -1,3 +1,4 @@
-export * from './sqs.module';
-export * from './sqs.service';
-export * from './sqs.decorators';
+export * from './sqs.module.js';
+export * from './sqs.service.js';
+export * from './sqs.decorators.js';
+export * from './sqs.types.js';

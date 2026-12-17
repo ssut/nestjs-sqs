@@ -3,7 +3,7 @@ import { Inject, Injectable, Logger, LoggerService, OnModuleDestroy, OnModuleIni
 import { DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
 import { Consumer, StopOptions } from 'sqs-consumer';
 import { Producer } from 'sqs-producer';
-import { SQS_CONSUMER_EVENT_HANDLER, SQS_CONSUMER_METHOD, SQS_OPTIONS } from './sqs.constants';
+import { SQS_CONSUMER_EVENT_HANDLER, SQS_CONSUMER_METHOD, SQS_OPTIONS } from './sqs.constants.js';
 import {
   DiscoveredHandler,
   Message,
@@ -12,7 +12,7 @@ import {
   SqsConsumerMapValues,
   SqsMessageHandlerMeta,
   SqsOptions,
-} from './sqs.types';
+} from './sqs.types.js';
 
 @Injectable()
 export class SqsService implements OnModuleInit, OnModuleDestroy {
